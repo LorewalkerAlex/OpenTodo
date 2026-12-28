@@ -10,6 +10,7 @@ This fork keeps OpenTodo's application and upstream release history, with a smal
 - Follow upstream stable tags, not upstream `main`. Merge an upstream tag into a `sync/upstream-vX.Y.Z` branch, review it and run the checks before merging into `eureka`.
 - Tag downstream releases as `vX.Y.Z-eureka.N`, where `X.Y.Z` is the upstream baseline and `N` restarts at 1 after each upstream update.
 - Never rebase or force-push shared branches or move a release tag.
+- Only the `Eureka downstream` workflow is enabled in this personal fork. Upstream workflows remain in source for future merges but are disabled to avoid unrelated releases and scheduled work.
 
 ## Local development
 
