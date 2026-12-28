@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import {
   applyChanges, autoApplicable, clearThreads, describeStreamError, describeTurnError, getAutoApply, listThreads, newThread,
-  refreshReview, reviewChangeSet, saveThread, streamTurn, turnMessages, undoChanges, type AssistantMessage, type AssistantThread, type Review, type TurnRequest,
+  refreshReview, reviewChangeSet, saveThread, streamTurn, turnClient, turnMessages, undoChanges, type AssistantMessage, type AssistantThread, type Review, type TurnRequest,
 } from '../../lib/assistant'
 import { imagesUnsupportedMessage, isImagesUnsupported, releasePhoto, wireImages, type PreparedPhoto } from '../../lib/assistantImages'
 import { assistantStatus, refreshAssistantStatus, setAssistantStatus, setAssistantTurnBusy, takeAssistantPrefill, useAssistantPrefill, type AssistantPrefill, type AssistantStatus } from '../../lib/assistantStatus'
@@ -399,7 +399,8 @@ export function useAssistantConversation({ context, onApplied, userName = '' }: 
       // projectId only drives the panel's kept-away line; the server never gets it.
       const ctx = { ...context() }
       delete ctx.projectId
-      const req: TurnRequest = { messages: turnMessages(history, question, material ?? undefined, photos.length ? wireImages(photos) : undefined), timezone: zone, ...ctx,
+      const req: TurnRequest = { messages: turnMessages(history, question, material ?? undefined, photos.length ? wireImages(photos) : undefined), timezone: zone,
+        thread_id: current.id, client: turnClient(), ...ctx,
         ...(selection ? { selected: selection } : {}), ...(note ? { note } : {}),
         // The working day goes with every turn: plan-week and find_free_time read it (assistant-time-blocks D2).
         workday: await workday(), ...(chosen ? { skill: chosen.id } : {}),

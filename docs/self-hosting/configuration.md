@@ -61,6 +61,8 @@ A test reads the code and fails when a variable is read but missing here, or lis
 | `OPENTODO_APPLE_RELAY` | unset, the project's relay | `https://relay.example.com` | [Push notifications](../push-notifications.md) (only the address: the owner setting `push.apple_relay` (API only for now) turns the relay on) |
 | `OPENTODO_MCP` | unset, off (preset) | `true` | [AI assistants (MCP)](../mcp.md#1-enable-it-owner) |
 | `OPENTODO_MCP_WRITES` | unset, off (preset) | `true` | [AI assistants (MCP)](../mcp.md#letting-an-assistant-make-changes) |
+| `OPENTODO_ASSISTANT_BACKEND_URL` | unset | `http://opentodo-echo:8080/turn` | Private assistant turn endpoint; requires the token file below |
+| `OPENTODO_ASSISTANT_BACKEND_TOKEN_FILE` | unset | `/run/secrets/echo_token` | Shared connector credential for the assistant backend; required with its URL |
 | `OPENTODO_CALDAV` | unset, off (preset) | `true` | [Calendar apps (CalDAV)](../caldav.md) |
 | `OPENTODO_CALDAV_PUSH` | unset, off (preset) | `true` | [Push to calendar apps](../caldav.md#push-to-calendar-apps) |
 | `OPENTODO_CALENDAR_FEEDS` | unset, off (preset) | `true` | [Calendar feeds](../calendar-feeds.md) |

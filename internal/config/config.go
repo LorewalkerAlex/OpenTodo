@@ -20,6 +20,9 @@ type Config struct {
 	DataDir     string
 	BaseURL     *url.URL // nil when not configured
 	AllowSignup bool
+	// AssistantBackendURL forwards authenticated assistant turns to an operator-provided service.
+	AssistantBackendURL   string
+	AssistantBackendToken string
 	// SetupToken, when set (OPENTODO_SETUP_TOKEN), must accompany the first
 	// registration on a server without accounts (OpenSpec change owner-bootstrap).
 	// It has no effect once an owner exists.
@@ -226,6 +229,9 @@ func Load() (Config, error) {
 		return c, err
 	}
 	if err := c.loadToggles(); err != nil {
+		return c, err
+	}
+	if err := c.loadAssistantBackend(); err != nil {
 		return c, err
 	}
 	if err := c.loadTrashAndPush(); err != nil {

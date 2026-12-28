@@ -53,10 +53,23 @@ export class SSEParser {
 /** A photo of the last user message (voice-ramble D4): a prepared JPEG in base64. */
 export interface TurnImage { media_type: string; data: string }
 
+export interface TurnClient {
+  user_agent: string
+  language: string
+  languages: string[]
+  platform: string
+  online: boolean
+  viewport: { width: number; height: number; device_pixel_ratio: number }
+  screen: { width: number; height: number } | null
+  shell: { bridge: number; platform: string; app: string; capabilities: string[]; schema?: number; store?: string; textScale?: number } | null
+}
+
 export interface TurnRequest {
   /** `untrusted` marks text the user pasted (assistant-skills D3); `images` are the photos of the last message only. */
   messages: { role: 'user' | 'assistant'; text: string; untrusted?: boolean; images?: TurnImage[] }[]
   timezone: string
+  thread_id?: string
+  client?: TurnClient
   view?: string
   selected?: string[]
   /** The standalone note open on screen, sent only by the note commands (notes-assistant D2). */
@@ -66,6 +79,22 @@ export interface TurnRequest {
   workday?: { startHour: number; endHour: number; dayLength: number }
   /** The open, unapplied proposal this turn amends (assistant-proposal-editing D3), at most 50 items. */
   open_proposal?: ProposedChange[]
+}
+
+export function turnClient(): TurnClient {
+  const shell = window.opentodoShell
+  return {
+    user_agent: navigator.userAgent,
+    language: navigator.language,
+    languages: [...(navigator.languages ?? [])],
+    platform: navigator.platform,
+    online: navigator.onLine,
+    viewport: { width: window.innerWidth, height: window.innerHeight, device_pixel_ratio: window.devicePixelRatio },
+    screen: typeof screen === 'undefined' ? null : { width: screen.width, height: screen.height },
+    shell: shell ? { bridge: shell.bridge, platform: shell.platform, app: shell.app, capabilities: [...shell.capabilities],
+      ...(shell.schema !== undefined ? { schema: shell.schema } : {}), ...(shell.store ? { store: shell.store } : {}),
+      ...(shell.textScale !== undefined ? { textScale: shell.textScale } : {}) } : null,
+  }
 }
 
 /**

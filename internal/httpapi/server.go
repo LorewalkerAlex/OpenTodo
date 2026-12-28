@@ -264,6 +264,8 @@ type Server struct {
 	// assistant.go. assistantSetup lets tests adjust it once built.
 	assistant      *assistant.Service
 	assistantSetup func(*assistant.Service)
+	// assistantBackendClient replaces the outbound client in tests.
+	assistantBackendClient *http.Client
 	// assistantTestLimiter limits members' own connection tests (assistant-member-provider).
 	assistantTestLimiter *rateLimiter
 	// routineDraftLimiter limits Describe it's drafts per user (routines-describe-it D4).

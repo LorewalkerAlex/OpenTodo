@@ -129,6 +129,19 @@ func (s *Server) assistantSettings(ctx context.Context) assistant.Settings {
 	if s.demo != nil {
 		set.Enabled = false
 	}
+	if s.demo != nil || s.cfg.AssistantBackendURL == "" {
+		return set
+	}
+	set.Enabled = true
+	set.DefaultProvider = assistant.Compatible
+	set.AllowMemberKeys = false
+	set.MonthlyTokenCap = 0
+	provider := set.Providers[assistant.Compatible]
+	provider.Enabled = true
+	provider.Model = "echo"
+	provider.BaseURL = s.cfg.AssistantBackendURL
+	provider.Images = true
+	set.Providers[assistant.Compatible] = provider
 	return set
 }
 
@@ -753,6 +766,8 @@ func (s *Server) assistantSlot(w http.ResponseWriter, ctx context.Context, userI
 type turnRequest struct {
 	Messages []assistant.Message `json:"messages"`
 	Timezone string              `json:"timezone"`
+	ThreadID string              `json:"thread_id,omitempty"`
+	Client   json.RawMessage     `json:"client,omitempty"`
 	View     string              `json:"view"`
 	Selected []string            `json:"selected"`
 	// Note is the standalone note open on screen, sent by the note commands
@@ -772,6 +787,15 @@ func (s *Server) handleAssistantTurn(w http.ResponseWriter, r *http.Request) {
 	set, u, route, ok := s.assistantAccess(w, r,
 		"the assistant cannot read end-to-end encrypted tasks; your tasks never leave your devices unencrypted", "before the first message")
 	if !ok {
+		return
+	}
+	if s.cfg.AssistantBackendURL != "" {
+		_, _, release, ok := s.assistantSlot(w, ctx, u.ID, set, route)
+		if !ok {
+			return
+		}
+		defer release()
+		s.handleAssistantBackendTurn(w, r, u)
 		return
 	}
 	in, skill, zone, ok := s.readTurn(w, r)
