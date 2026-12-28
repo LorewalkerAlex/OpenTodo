@@ -1361,6 +1361,7 @@ const workflowTrust = {
     inherit: 2,
   },
   'helm.yml': { secrets: ['GITHUB_TOKEN'], write: ['publish:packages'] },
+  'eureka.yml': { secrets: ['GITHUB_TOKEN'], write: ['image:packages'] },
   'ios-register-ids.yml': { secrets: ['APPLE_TEAM_ID', 'ASC_ISSUER_ID', 'ASC_KEY_ID', 'ASC_KEY_P8'], environments: ['release'] },
   'ios-testflight.yml': { secrets: ['APPLE_TEAM_ID', 'ASC_ISSUER_ID', 'ASC_KEY_ID', 'ASC_KEY_P8'], environments: ['release'] },
   'nightly-retry.yml': { secrets: ['GITHUB_TOKEN'], write: ['retry:actions'] },
