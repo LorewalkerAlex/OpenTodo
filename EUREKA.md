@@ -38,7 +38,7 @@ Android / Web 原助手 UI（/ask）
 - Echo 镜像：`ghcr.io/lorewalkeralex/opentodo-echo:v1.29.0-eureka.1`
 - Echo digest：`sha256:190b18172005580f6051069d0cf12b9ae6a9c1746342b607fb9ef1d603b8a1d7`
 
-分支测试和标签测试/镜像发布均已通过。后续只修改本文档不需要重新发布镜像；运行代码变化才需要新下游标签。
+分支测试和标签测试/镜像发布均已通过。本文档提交不改变运行镜像；运行镜像由下游标签发布构建。
 
 ## 代码位置
 
@@ -49,7 +49,7 @@ Android / Web 原助手 UI（/ask）
 - `internal/httpapi/assistant_backend.go`：构造内部请求、连接器鉴权和 SSE 转发。
 - `cmd/opentodo-echo/`：临时 Echo 服务及其测试。
 - `.github/workflows/eureka.yml`：个人下游的定向测试和标签镜像发布。
-- `Dockerfile.echo`：临时 Echo 镜像；正式接 Eureka 后随 Echo 一起退出。
+- `Dockerfile.echo`：临时 Echo 镜像。
 
 ## 已验证范围
 
@@ -63,26 +63,6 @@ Android / Web 原助手 UI（/ask）
 - 当前两个生产容器 healthy，回环与内部 Caddy 健康检查通过。
 
 移动 WebView 模拟不等于每次发布都做实体 Android 验收；真实设备结果仍按当次用户确认记录。
-
-## 当前限制与技术债
-
-1. 外部后端目前临时强制显示为 `compatible / echo`，以便不配置模型 Key 就能测试。长期应改为明确的 `external` 类型和准确 consent。
-2. Echo 回显完整历史，多轮后会膨胀；它只用于诊断，不能作为正式聊天实现。
-3. 当前 Echo 立即完成，尚未验证长模型回合所需的逐事件 Flush、取消、超时和中断恢复。
-4. 没有真实 usage 时不伪造 token 数据；当前也没有工具状态、Proposal 或 changeset。
-5. Web 和 Android 的设备本地 Thread 默认不跨设备同步；跨设备历史是独立需求。
-6. 当前 Admin API Token 不等于 MCP 写权限；MCP、agent scope 和写入开关均未配置。
-7. 本阶段不是 Eureka 接入验收，不证明自然对话质量或任务操作能力。
-8. 本地开发目录是有效的浅 clone，当前分支与远端一致；补全历史时曾遇到代理传输长时间无进展，因此上游 merge 前再按需补齐，不在日常开发中重复拉取全历史。
-
-## 下一阶段顺序
-
-1. 把 Echo 专用设置收敛为通用 `external` 后端，保留现有认证和测试。
-2. 用独立 Eureka 适配服务替换 Echo，先完成纯文本、稳定 DSH 原生 Session、取消和错误闭环。
-3. 在 `deep-eureka` 增加 OpenTodo Source/Preset/Binding；OpenTodo fork 不保存 Eureka Prompt 或业务逻辑。
-4. 增加 OpenTodo Skill 和只读 MCP，再按 Owner/用户/agent token 三重授权开放写入。
-5. 确有需求时再实现 Proposal/Apply 或跨设备历史；同一动作不能同时由 MCP 和浏览器重复写入。
-6. Eureka 正式替换 Echo 时，从发布工作流和生产 Compose 一并移除 Echo 镜像。
 
 ## 本地开发
 
