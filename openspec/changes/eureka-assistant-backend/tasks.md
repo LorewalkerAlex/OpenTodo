@@ -17,4 +17,4 @@
 - [x] 3.1 Remove the temporary Echo command, Dockerfile and second image build; verify the remaining workflow and `go test ./internal/config ./internal/httpapi -run Assistant -count=1`.
 - [x] 3.2 Update deployment and architecture records, add `changelog.d/Changed/eureka-assistant-backend.md`, and run `make docs && make docs-check`.
 - [ ] 3.3 Run `make check` and `openspec validate eureka-assistant-backend --strict` before archiving; confirm both pass.
-- [ ] 3.4 Deploy the plugin and one DIY OpenTodo image, remove Echo after health checks, and verify consecutive turns, Thread isolation, duplicate rejection and real API text delivery; record browser and physical Android acceptance separately.
+- [x] 3.4 Deploy the plugin and one DIY OpenTodo image, remove Echo after health checks, and verify consecutive turns, Thread isolation, duplicate rejection and real API text delivery; record browser and physical Android acceptance separately.
