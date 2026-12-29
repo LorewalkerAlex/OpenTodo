@@ -1,0 +1,1 @@
+- **The phone's bottom destinations stay visible in list views.** External Eureka mode now lets the Web list render instead of the native list surface, so Inbox and Today no longer hide the Web tab bar.

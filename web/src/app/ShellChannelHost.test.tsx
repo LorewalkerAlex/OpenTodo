@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyAppearance, readAppearance } from '../lib/appearance'
 import { db, setMeta } from '../lib/db'
 import { publishEncryption } from '../lib/e2ee'
+import { resetAssistantStatus, setAssistantStatus, type AssistantStatus } from '../lib/assistantStatus'
 import { applyOps, completeTask, createTask, resetDeviceId } from '../lib/ops'
 import { navigate } from './router'
 import { leaveTaskPage, taskTrail } from './taskTrail'
@@ -47,6 +48,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete window.opentodoShell
   delete window.opentodoShellChannel
+  resetAssistantStatus()
   publishEncryption({ enabled: false, unlocked: false })
 })
 
@@ -148,6 +150,18 @@ describe('the channel host', () => {
       const last = [...sent].reverse().find((m) => m.name === 'navigated' && (m.data as { route: string }).route === path)!.data as { list?: boolean }
       expect([path, !!last.list]).toEqual([path, native])
     }
+    await r.unmount()
+  })
+
+  it('keeps native list surfaces covered in external Eureka mode', async () => {
+    const status: AssistantStatus = {
+      available: true, enabled: true, external: true, reason: '', provider: 'compatible', provider_label: 'Eureka', model: '', consented: true,
+      disclosure_version: 1, fields: [], allow_member_keys: false, own_key_set: false, operator_key_set: true,
+    }
+    setAssistantStatus(status)
+    asShell()
+    const r = await render(<ShellChannelGate />)
+    await waitFor(() => sent.some((m) => m.name === 'covered' && m.data?.covered === true), 'native lists covered')
     await r.unmount()
   })
 

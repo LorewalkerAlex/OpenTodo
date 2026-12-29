@@ -13,6 +13,7 @@ import { appearanceNow, effectiveSide, onAppearanceApplied, tabBarDestinations }
 import { useUpdateReason } from '../lib/appUpdate'
 import { encryptionSnapshot, useEncryption } from '../lib/e2ee'
 import { useLiveTasks } from '../lib/liveTasks'
+import { useAssistantStatus } from '../lib/assistantStatus'
 import type { Task } from '../lib/types'
 import type { ProjectViewMode } from '../lib/sections'
 import { toggleCollapsed } from './task-list/collapsedRows'
@@ -132,7 +133,8 @@ function CoveredReport({ channel }: { channel: ShellChannel }) {
   const depth = useOverlayDepth()
   const selecting = useSelecting()
   const typing = useTypingInList()
-  const covered = depth > 0 || selecting !== null || typing
+  const external = !!useAssistantStatus()?.external
+  const covered = external || depth > 0 || selecting !== null || typing
   const sent = useRef(false)
   useEffect(() => {
     if (covered === sent.current) return
