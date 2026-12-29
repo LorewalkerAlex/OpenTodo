@@ -16,6 +16,13 @@ Android / Web 原助手 UI（/ask）
   → 原助手 UI 与设备本地 Thread
 ```
 
+### 当前发布
+
+- 标签：`v1.29.0-eureka.3`
+- 工作流：<https://github.com/LorewalkerAlex/OpenTodo/actions/runs/52437423218>（测试与单主镜像发布均通过）
+- 主镜像：`ghcr.io/lorewalkeralex/opentodo:v1.29.0-eureka.3`
+- 生产 digest：`sha256:88c2845467e8dd77be7b0404a34d39e1ca6719c7224f75e160b17d9f99698884`
+
 ### 当前行为
 
 - 复用 OpenTodo 原助手 UI、登录、consent、设备本地 Thread 和 Android WebView，没有新增聊天前端、Android 补丁或服务端 Chatlog。
