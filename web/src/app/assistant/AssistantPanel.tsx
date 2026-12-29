@@ -4,6 +4,7 @@
 // The Assistant page (assistant-surface D1) wires the same parts in a page.
 import { useEffect } from 'react'
 import { useOnline } from '../../lib/online'
+import { EUREKA_NAME } from '../../lib/assistantStatus'
 import { useAgentExclusions } from '../../lib/agentAccess'
 import { t } from '../../lib/i18n'
 import { Dialog } from '../../ui'
@@ -30,7 +31,7 @@ export function useConversationReady(c: Conversation, connected: boolean, host: 
   const { autoSend, setAutoSend, skill, pickedSkillId } = c.composer
   useEffect(() => {
     if (!autoSend || !ready || !connected || !c.thread || streaming) return
-    if (pickedSkillId && !skill) return // wait for the skill list
+    if (!status?.external && pickedSkillId && !skill) return // wait for the skill list
     setAutoSend(false)
     void c.send()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- send reads the latest state; this runs when a prefilled send can go, not on every streaming change
@@ -65,8 +66,9 @@ export function contextName(view: string | undefined, selected: number): string 
  */
 export function captureProps(c: Conversation, ready: boolean) {
   const s = c.status
+  const external = !!s?.external
   const provider = s?.provider === 'compatible' ? t('the model server your server owner set up') : s?.provider_label ?? ''
-  return { voice: ready, listenRequest: c.composer.listenRequest, photos: c.composer.photos, onPhotos: c.composer.setPhotos, photoProvider: ready && s?.images ? provider : null }
+  return { voice: ready && !external, listenRequest: c.composer.listenRequest, photos: external ? [] : c.composer.photos, onPhotos: c.composer.setPhotos, photoProvider: !external && ready && s?.images ? provider : null }
 }
 
 export { focusComposer } from './focusComposer'
@@ -105,17 +107,19 @@ export function AssistantPanel({ onClose, context, onApplied, name = '' }: Assis
     </>
   ) : null
   return (
-    <Dialog placement="side" size="md" title={t('Assistant')} onClose={onClose} onEscape={onEscape} actions={headerExtra} className="pb-3" data-assistant-panel
+    <Dialog placement="side" size="md" title={status?.external ? EUREKA_NAME : t('Assistant')} onClose={onClose} onEscape={onEscape} actions={headerExtra} className="pb-3" data-assistant-panel
       footer={status?.reason === 'encryption_enabled' || !status?.enabled ? undefined : (
         <div className="space-y-1">
           <JumpToLatest follow={follow} />
           <Composer draft={composer.draft} onDraft={composer.setDraft} onSend={() => void c.send()} onStop={c.stop} streaming={!!streaming} connected={connected} disabled={!ready}
-            skills={composer.skills} skill={skill} onSkill={composer.chooseSkill} pasted={composer.pasted} onPasted={composer.setPasted}
-            context={contextName(ctx.view, composer.selection?.length ?? ctx.selected?.length ?? 0)} starters={(c.thread?.messages.length ?? 0) === 0 && !streaming && !c.threads} {...captureProps(c, ready)} />
-          <div className="flex flex-wrap items-center justify-between gap-x-2 text-meta text-faint">
-            <span data-testid="assistant-hint">{keptAway ? t('This project is kept away from assistants') : !connected ? t(OFFLINE_MESSAGE) : status ? `${status.provider === 'compatible' ? t('Model server') : status.provider_label}${status.model ? ` · ${status.model}` : ''}` : ''}</span>
-            {c.threads && <Button variant="ghost" size="sm" className="touch-target px-2 text-meta" onClick={() => void c.clearAll()}>{t('Clear conversations')}</Button>}
-          </div>
+            skills={status?.external ? [] : composer.skills} skill={status?.external ? null : skill} onSkill={composer.chooseSkill} pasted={status?.external ? null : composer.pasted} onPasted={status?.external ? undefined : composer.setPasted}
+            context={status?.external ? undefined : contextName(ctx.view, composer.selection?.length ?? ctx.selected?.length ?? 0)} starters={!status?.external && (c.thread?.messages.length ?? 0) === 0 && !streaming && !c.threads} {...captureProps(c, ready)} />
+          {(!status?.external || !connected || c.threads) && (
+            <div className="flex flex-wrap items-center justify-between gap-x-2 text-meta text-faint">
+              <span data-testid="assistant-hint">{!status?.external && keptAway ? t('This project is kept away from assistants') : !connected ? t(OFFLINE_MESSAGE) : status?.external ? '' : status ? `${status.provider === 'compatible' ? t('Model server') : status.provider_label}${status.model ? ` · ${status.model}` : ''}` : ''}</span>
+              {c.threads && <Button variant="ghost" size="sm" className="touch-target px-2 text-meta" onClick={() => void c.clearAll()}>{t('Clear conversations')}</Button>}
+            </div>
+          )}
         </div>
       )}>
       <AssistantPanelBody status={status} connected={online} messages={c.thread?.messages ?? []} streaming={streaming} announce={c.live.announce}
@@ -123,7 +127,7 @@ export function AssistantPanel({ onClose, context, onApplied, name = '' }: Assis
         consentBusy={c.consent.consentBusy} consentError={c.consent.consentError} threads={c.threads} reviewRef={rv.reviewRef}
         onToggle={rv.toggle} onEdit={(i, e) => void rv.edit(i, e)} onApply={() => void rv.apply()} onDiscard={() => void rv.discard()} onUndo={() => void rv.undo()} onDraft={composer.setDraft} onSend={() => void c.send()}
         onStop={c.stop} onAccept={(k) => void c.consent.accept(k)} onPickThread={c.pickThread}
-        name={name} skills={composer.skills} onStarter={(s) => { composer.chooseSkill(s); focusComposer() }} layout="sheet" device={c.device} onStatus={c.consent.update} followRef={follow.contentRef}
+        name={name} skills={status?.external ? [] : composer.skills} onStarter={(s) => { composer.chooseSkill(s); focusComposer() }} layout="sheet" device={c.device} onStatus={c.consent.update} followRef={follow.contentRef}
         onRegenerate={c.regenerate} onEditLast={() => { c.editLast(); focusComposer() }} canRedo={c.canRedo} onChoose={(o) => void c.choose(o)}
         onFollowUp={(s) => void c.followUp(s)} />
     </Dialog>

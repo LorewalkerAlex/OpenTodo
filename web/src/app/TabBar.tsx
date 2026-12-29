@@ -20,6 +20,7 @@ import { logicalToday } from '../lib/dates'
 import { requestQuickAddSheet } from './QuickAddSheet'
 import { nextTimedToday, useTabCounts } from './tabCounts'
 import { openTaskPage } from './taskTrail'
+import { EUREKA_NAME, useAssistantStatus } from '../lib/assistantStatus'
 import { navigate, projectsTabRoute, type Route } from './router'
 import { TAB_FRAME, TAB_HEIGHT, tabBarFrame } from './phoneFrame'
 import { type FrameChrome, reportChrome, setFrameActions } from './nativeFrame'
@@ -59,6 +60,7 @@ const TABS: { id: string; label: () => string; icon: IconName; route?: Route }[]
   { id: 'today', label: () => t('Today'), icon: 'sun', route: { view: 'today' } },
   { id: 'upcoming', label: () => t('Upcoming', { context: 'tab' }), icon: 'calendar-days', route: { view: 'upcoming' } },
   { id: 'projects', label: () => t('Projects'), icon: 'folder', route: { view: 'projects' } },
+  { id: 'ask', label: () => EUREKA_NAME, icon: 'message-circle', route: { view: 'ask' } },
   // A native frame from before calm-mobile ends its bar with Search: its tap still opens it.
   { id: 'search', label: () => t('Search'), icon: 'search' },
 ]
@@ -109,7 +111,8 @@ export function useTabActions(onSearch: () => void): { tap: (id: string) => void
 
 export function TabBar({ route, onSearch, withAdd = false }: { route: Route; onSearch: () => void; withAdd?: boolean }) {
   // The three lists in the person's order, then Projects (calm-mobile); Search is in the page's bar.
-  const tabs = [...tabBarDestinations(useUserPrefsRow()).map((id) => TAB_BY_ID[id]), TAB_BY_ID.projects]
+  const assistant = useAssistantStatus()
+  const tabs = [...tabBarDestinations(useUserPrefsRow()).map((id) => TAB_BY_ID[id]), assistant?.external && assistant.available ? TAB_BY_ID.ask : TAB_BY_ID.projects]
   const nav = useRef<HTMLElement>(null)
   useTabBarRoom(nav)
   const counts = useTabCounts()
@@ -151,7 +154,8 @@ export function TabBar({ route, onSearch, withAdd = false }: { route: Route; onS
  * pill on the leading edge. The tabs are the tab bar's, in the person's order.
  */
 export function TabletRail({ route, onMenu, onSearch, onAdd }: { route: Route; onMenu: () => void; onSearch: () => void; onAdd: () => void }) {
-  const tabs = [...tabBarDestinations(useUserPrefsRow()).map((id) => TAB_BY_ID[id]), TAB_BY_ID.projects]
+  const assistant = useAssistantStatus()
+  const tabs = [...tabBarDestinations(useUserPrefsRow()).map((id) => TAB_BY_ID[id]), assistant?.external && assistant.available ? TAB_BY_ID.ask : TAB_BY_ID.projects]
   const counts = useTabCounts()
   const button = 'flex size-12 items-center justify-center rounded-full press-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
   return (

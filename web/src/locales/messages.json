@@ -6776,6 +6776,9 @@
   "Estimated at more than one hour": [
     "web/src/lib/filters.ts"
   ],
+  "Eureka may read and change your tasks, notes, projects, labels and reminders as you discuss them. Shared content stays visible to its members. Conversations stay on this device.": [
+    "web/src/app/assistant/AssistantConsent.tsx"
+  ],
   "Evening": [
     "web/src/app/ParseChips.tsx",
     "web/src/app/assistant/blocks/BeforeAfter.tsx",
@@ -19797,6 +19800,12 @@
     "web/src/app/ShellNotifications.tsx"
   ],
   "The archive is damaged: {detail}": [
+    "web/src/lib/i18n/errors.ts"
+  ],
+  "The assistant backend is unavailable.": [
+    "web/src/lib/i18n/errors.ts"
+  ],
+  "The assistant backend returned an invalid response.": [
     "web/src/lib/i18n/errors.ts"
   ],
   "The assistant cannot read end-to-end encrypted tasks, so it is off for your account.": [

@@ -10,8 +10,12 @@ import { getDemo } from './demoState'
 import { resettable } from './moduleState'
 
 /** GET /api/v1/me/assistant: what this account may do; never a key. */
+export const EUREKA_NAME = 'Eureka'
+
 export interface AssistantStatus {
   available: boolean
+  /** Turns are forwarded to the external Eureka backend, not the built-in agent loop. */
+  external?: boolean
   /** The owner enabled the assistant with a provider. */
   enabled: boolean
   /** Why it is not available: off, no provider, an encrypted account, or the demo instance. */

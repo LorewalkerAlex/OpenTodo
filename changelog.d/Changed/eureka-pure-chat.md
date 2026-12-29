@@ -1,0 +1,1 @@
+- **Eureka is now a plain conversation with a direct entry.** The external assistant reuses `/ask` with only messages, local history, New chat, Copy and Stop; unsupported agent controls and Echo/provider details are gone. Desktop and phone navigation include Eureka directly, and consent describes actual server-side task writes.

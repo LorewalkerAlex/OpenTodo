@@ -32,7 +32,9 @@ Android / Web 原助手 UI（/ask）
 - Owner 与 Jessie 共用 Deep Eureka `eureka-opentodo` Preset，每个用户和 Thread 的 Binding、Session、Run 与 Action 独立。Preset 按 `binding.account` 只开放 `opentodo_owner` 或 `opentodo_jessie` 对应 MCP 工具，另一用户始终拒绝。
 - 两份 `agent` token 保存在 DSH 原生 `.credentials.yaml` 的 `OPENTODO_OWNER_API_KEY`、`OPENTODO_JESSIE_API_KEY` 引用中；MCP 与双方写入已开启。任务、笔记、项目、标签和提醒可读写，用户、设置、分享、成员与永久删除不开放。
 - Source 校验独立连接器凭据及 Owner/Jessie 用户白名单，仅在 Docker 私网网关监听；UFW 只允许 OpenTodo 子网，没有公网入口。
-- 共同项目及成员关系由用户在 OpenTodo 原生流程决定。编辑/重新生成对 Native Session 的重写、跨设备 Chatlog、图片、语音、changeset 和 UI/文案优化均不在本阶段。
+- 外部助手状态显式标记 `external`，界面复用现有 `/ask`、消息、Composer、历史、新对话、复制和停止，只保留 Eureka 纯文字接发；不再显示原助手 Skills、Context、图片、Provider/model、token、编辑、重新生成或 changeset 控件。请求只发送当前新消息，不回放本地历史。
+- 桌面以 Eureka 取代 Views 的主导航位置，Views 移入 More；手机以 Eureka 取代 Projects 的底部入口，Projects 留在抽屉。Android hosted frame 隐藏原生栏并复用 Web 底部栏，无需修改原生壳或 bridge。普通 OpenTodo 助手行为不变。
+- 共同项目及成员关系由用户在 OpenTodo 原生流程决定。编辑/重新生成对 Native Session 的重写、跨设备 Chatlog、图片、语音和 changeset 仍不在本阶段。
 
 ## 代码位置
 
