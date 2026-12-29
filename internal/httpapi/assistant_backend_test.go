@@ -35,8 +35,13 @@ func TestAssistantBackendTurn(t *testing.T) {
 	e.mustStatus(resp, http.StatusCreated, out)
 	resp, out = e.do("GET", "/api/v1/me/assistant", nil)
 	e.mustStatus(resp, http.StatusOK, out)
-	if out["available"] != true || out["provider"] != "compatible" || out["model"] != "echo" {
+	if out["available"] != true || out["provider"] != "compatible" || out["provider_label"] != "Eureka" || out["model"] != "" || out["external"] != true || out["images"] != false {
 		t.Fatalf("assistant status = %v", out)
+	}
+	resp, out = e.do("GET", "/api/v1/assistant/skills", nil)
+	e.mustStatus(resp, http.StatusOK, out)
+	if skills := out["skills"].([]any); len(skills) != 0 {
+		t.Fatalf("external skills = %v", skills)
 	}
 	e.consentAssistant("compatible")
 	status, failure, events := e.turn(map[string]any{

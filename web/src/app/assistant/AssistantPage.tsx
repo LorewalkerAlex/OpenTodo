@@ -4,6 +4,7 @@
 // conversation runs, the messages fill a centred column and the composer stays at
 // the foot. Part of the lazy assistant chunk, like the sheet.
 import { useOnline } from '../../lib/online'
+import { EUREKA_NAME } from '../../lib/assistantStatus'
 import { t } from '../../lib/i18n'
 import { Button, PageBody, PageHeader } from '../../ui'
 import { Composer } from './AssistantComposer'
@@ -23,13 +24,14 @@ export default function AssistantPage({ name }: { name: string }) {
   const connected = online || c.status?.mode === 'device'
   const ready = useConversationReady(c, connected, 'data-assistant-page')
   const { status, composer, review: rv, streaming } = c
+  const external = !!status?.external
   const usable = !!status?.enabled && status.reason !== 'encryption_enabled'
   const empty = (c.thread?.messages.length ?? 0) === 0 && !streaming && !c.threads
   const follow = useFollowStream((c.thread?.messages.length ?? 0) > 0 || !!streaming, c.thread?.id)
   const composerFor = (large: boolean) => (
     <Composer draft={composer.draft} onDraft={composer.setDraft} onSend={() => void c.send()} onStop={c.stop} streaming={!!streaming} connected={connected} disabled={!ready}
-      skills={composer.skills} skill={composer.skill} onSkill={composer.chooseSkill} pasted={composer.pasted} onPasted={composer.setPasted}
-      context={contextName(undefined, composer.selection?.length ?? 0)} large={large} starters={large} {...captureProps(c, ready)}
+      skills={external ? [] : composer.skills} skill={external ? null : composer.skill} onSkill={composer.chooseSkill} pasted={external ? null : composer.pasted} onPasted={external ? undefined : composer.setPasted}
+      context={external ? undefined : contextName(undefined, composer.selection?.length ?? 0)} large={large} starters={!external && large} {...captureProps(c, ready)}
       placeholder={large ? t('Ask about your tasks, or tell me what to plan…') : t('Reply or ask for changes…')} />
   )
   return (
@@ -42,7 +44,7 @@ export default function AssistantPage({ name }: { name: string }) {
           void rv.discard()
         }
       }}>
-      <PageHeader title={t('Assistant')} help="ask" barActions
+      <PageHeader title={external ? EUREKA_NAME : t('Assistant')} help="ask" barActions
         actions={usable ? (
           <>
             {/* In the phone bar (below 768 px) the two actions show their icons only, so the
@@ -57,7 +59,7 @@ export default function AssistantPage({ name }: { name: string }) {
           consentBusy={c.consent.consentBusy} consentError={c.consent.consentError} threads={c.threads} reviewRef={rv.reviewRef}
           onToggle={rv.toggle} onEdit={(i, e) => void rv.edit(i, e)} onApply={() => void rv.apply()} onDiscard={() => void rv.discard()} onUndo={() => void rv.undo()} onDraft={composer.setDraft} onSend={() => void c.send()}
           onStop={c.stop} onAccept={(k) => void c.consent.accept(k)} onPickThread={c.pickThread}
-          name={name} skills={composer.skills} onStarter={(s) => { composer.chooseSkill(s); focusComposer() }} composer={composerFor(true)} layout="page" device={c.device} onStatus={c.consent.update} followRef={follow.contentRef}
+          name={name} skills={external ? [] : composer.skills} onStarter={(s) => { composer.chooseSkill(s); focusComposer() }} composer={composerFor(true)} layout="page" device={c.device} onStatus={c.consent.update} followRef={follow.contentRef}
         onRegenerate={c.regenerate} onEditLast={() => { c.editLast(); focusComposer() }} canRedo={c.canRedo} onChoose={(o) => void c.choose(o)}
         onFollowUp={(s) => void c.followUp(s)} />
       </div>
@@ -65,10 +67,12 @@ export default function AssistantPage({ name }: { name: string }) {
         <div className="sticky bottom-0 mx-auto w-full max-w-[46rem] space-y-1 bg-surface pb-4 pt-2" data-assistant-foot>
           <JumpToLatest follow={follow} />
           {composerFor(false)}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 text-meta text-faint">
-            <span data-testid="assistant-hint">{!connected ? t(OFFLINE_MESSAGE) : status ? `${status.provider === 'compatible' ? t('Model server') : status.provider_label}${status.model ? ` · ${status.model}` : ''}` : ''}</span>
-            {c.threads && <Button variant="ghost" size="sm" className="touch-target px-2 text-meta" onClick={() => void c.clearAll()}>{t('Clear conversations')}</Button>}
-          </div>
+          {(!external || !connected || c.threads) && (
+            <div className="flex flex-wrap items-center justify-between gap-x-2 text-meta text-faint">
+              <span data-testid="assistant-hint">{!connected ? t(OFFLINE_MESSAGE) : external ? '' : status ? `${status.provider === 'compatible' ? t('Model server') : status.provider_label}${status.model ? ` · ${status.model}` : ''}` : ''}</span>
+              {c.threads && <Button variant="ghost" size="sm" className="touch-target px-2 text-meta" onClick={() => void c.clearAll()}>{t('Clear conversations')}</Button>}
+            </div>
+          )}
         </div>
       )}
     </PageBody>

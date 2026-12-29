@@ -71,7 +71,7 @@ func (s *Server) registerAssistantRoutes(mux *routes) {
 func (s *Server) handleAssistantSkills(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	out := []agenttools.Skill{}
-	if s.assistantSettings(ctx).Active() {
+	if s.cfg.AssistantBackendURL == "" && s.assistantSettings(ctx).Active() {
 		enc, err := s.keys().Enabled(ctx, userFrom(ctx).ID)
 		if err != nil {
 			s.internal(w, err)
@@ -138,9 +138,9 @@ func (s *Server) assistantSettings(ctx context.Context) assistant.Settings {
 	set.MonthlyTokenCap = 0
 	provider := set.Providers[assistant.Compatible]
 	provider.Enabled = true
-	provider.Model = "echo"
+	provider.Model = ""
 	provider.BaseURL = s.cfg.AssistantBackendURL
-	provider.Images = true
+	provider.Images = false
 	set.Providers[assistant.Compatible] = provider
 	return set
 }
@@ -184,9 +184,14 @@ func (s *Server) ownerView(ctx context.Context) (map[string]any, error) {
 func (s *Server) memberView(ctx context.Context) map[string]any {
 	set := s.assistantSettings(ctx)
 	p := set.Providers[set.DefaultProvider]
-	return map[string]any{"enabled": set.Active(), "provider": set.DefaultProvider, "provider_label": assistant.ProviderLabel(set.DefaultProvider),
+	out := map[string]any{"enabled": set.Active(), "provider": set.DefaultProvider, "provider_label": assistant.ProviderLabel(set.DefaultProvider),
 		"model": p.Model, "allow_member_keys": set.AllowMemberKeys, "monthly_token_cap_per_user": set.MonthlyTokenCap,
 		"cap_member_keys": set.CapMemberKeys}
+	if s.cfg.AssistantBackendURL != "" {
+		out["external"] = true
+		out["provider_label"] = "Eureka"
+	}
+	return out
 }
 
 func (s *Server) handleGetAssistantSettings(w http.ResponseWriter, r *http.Request) {
@@ -384,6 +389,12 @@ func (s *Server) myAssistant(ctx context.Context, u *auth.User) (map[string]any,
 		// images: whether the provider of the next turn reads photos
 		// (voice-ramble D5); on a device the device's own provider decides.
 		"images": mode == "device" || (reason == "" && assistant.ReadsImages(route, set)),
+	}
+	if s.cfg.AssistantBackendURL != "" {
+		out["external"] = true
+		out["provider_label"] = "Eureka"
+		out["server_provider_label"] = "Eureka"
+		out["fields"] = []string{}
 	}
 	if choice != nil {
 		out["own_provider"] = map[string]any{"provider": choice.Provider, "provider_label": assistant.ProviderLabel(choice.Provider),

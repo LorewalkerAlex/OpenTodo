@@ -40,16 +40,20 @@ export function AssistantConsent({ status, connected, busy, error, onAccept, dev
           {t.rich('To answer, the assistant sends what you type and the task data it needs to <strong>{provider}</strong>{model}. Your server owner chose it. Nothing is sent before you accept.', { provider: status.provider_label, model: status.model ? <>{' '}{t.rich('(model <code>{model}</code>)', { model: status.model, code: (chunks) => <code className="rounded-control bg-sunken dark:bg-raised px-1">{chunks}</code> })}</> : '', strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
       )}
-      <div>
-        <p className="font-medium">{t('What may be sent')}</p>
-        <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted">
-          {status.fields.map((f) => <li key={f}>{disclosureField(f)}</li>)}
-        </ul>
-      </div>
+      {status.fields.length > 0 && (
+        <div>
+          <p className="font-medium">{t('What may be sent')}</p>
+          <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted">
+            {status.fields.map((f) => <li key={f}>{disclosureField(f)}</li>)}
+          </ul>
+        </div>
+      )}
       <p className="text-muted">
-        {t('In shared projects this includes text other members wrote. Changes are only proposed: nothing in your tasks changes until you review and apply them, and you can undo them. Conversations stay on this device. You can withdraw consent in Settings → Integrations → Assistant.')}
+        {status.external
+          ? t('Eureka may read and change your tasks, notes, projects, labels and reminders as you discuss them. Shared content stays visible to its members. Conversations stay on this device.')
+          : t('In shared projects this includes text other members wrote. Changes are only proposed: nothing in your tasks changes until you review and apply them, and you can undo them. Conversations stay on this device. You can withdraw consent in Settings → Integrations → Assistant.')}
       </p>
-      {!device && <RoutinesDisclosure />}
+      {!device && !status.external && <RoutinesDisclosure />}
       {status.allow_member_keys && !own && !device && (
         <label className="block">
           {t.rich('<span>Your own API key (optional)</span><span2>Used instead of the server’s key. It is stored on the server, never shown again and never sent to your browser.</span2>', { span: (chunks) => <span className="font-medium">{chunks}</span>, span2: (chunks) => <span className="block text-meta text-muted">{chunks}</span> })}

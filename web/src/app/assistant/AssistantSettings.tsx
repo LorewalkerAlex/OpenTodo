@@ -477,10 +477,10 @@ export function UserAssistantSettings({ part = 'assistant', ...p }: UserViewProp
   if (part === 'device') {
     return (
       <div className="divide-y divide-(--ot-border)" data-assistant-device-settings>
-        <SettingRow {...rowCopy('assistant-settings', 'auto')}
-          control={<Switch checked={p.autoApply} onChange={p.onAutoApply} label={t('Apply small changes without review (this device)')} hideLabel />} />
-        <SettingRow {...rowCopy('assistant-settings', 'suggest')}
-          control={<Switch checked={p.suggestAfterAdd} onChange={p.onSuggestAfterAdd} label={t('Suggest after adding (this device)')} hideLabel />} />
+        {!s.external && <SettingRow {...rowCopy('assistant-settings', 'auto')}
+          control={<Switch checked={p.autoApply} onChange={p.onAutoApply} label={t('Apply small changes without review (this device)')} hideLabel />} />}
+        {!s.external && <SettingRow {...rowCopy('assistant-settings', 'suggest')}
+          control={<Switch checked={p.suggestAfterAdd} onChange={p.onSuggestAfterAdd} label={t('Suggest after adding (this device)')} hideLabel />} />}
         <SettingRow {...rowCopy('assistant-settings', 'conversations')}
           status={p.cleared ? <span role="status" className="text-muted">{t('Cleared.')}</span> : undefined}
           control={<Button size="sm" variant="danger" onClick={p.onClear}>{t('Clear conversations on this device')}</Button>} />
@@ -489,6 +489,7 @@ export function UserAssistantSettings({ part = 'assistant', ...p }: UserViewProp
     )
   }
   if (part === 'routines') {
+    if (s.external) return null
     return (
       <div className="divide-y divide-soft" data-assistant-routines>
         <SettingRow
@@ -532,7 +533,7 @@ export function UserAssistantSettings({ part = 'assistant', ...p }: UserViewProp
           </span>
         )}
         control={s.consented ? <Button size="sm" disabled={!p.connected} onClick={p.onWithdraw}>{t('Withdraw consent')}</Button> : undefined} />
-      {p.usage && <SettingRow {...rowCopy('assistant-settings', 'usage')} status={<UsageMeter u={p.usage} />} />}
+      {!s.external && p.usage && <SettingRow {...rowCopy('assistant-settings', 'usage')} status={<UsageMeter u={p.usage} />} />}
       {s.allow_member_keys && (ownSupported ? <OwnProviderForm key={`${s.own_provider?.provider ?? ''}:${s.own_provider?.model ?? ''}`} {...p} status={s} /> : <LegacyOwnKey {...p} status={s} />)}
       {keptChoice && (
         <div className="py-3" data-own-provider-kept>
@@ -657,6 +658,7 @@ export default function AssistantSettingsSection({ isOwner, part = 'assistant' }
       onAutoApply={(on) => { setAuto(on); void setAutoApply(on) }} onSuggestAfterAdd={(on) => { setSuggest(on); void setSuggestAfterAdd(on) }} onClear={() => setClearing(true)} />
   )
   if (part === 'routines') {
+    if (status?.external) return null
     return (
       <>
         <SettingsSection {...cardCopy('assistant-routines')} testId="assistant-routines-section">
@@ -685,7 +687,7 @@ export default function AssistantSettingsSection({ isOwner, part = 'assistant' }
   if (part === 'assistant') {
     return (
       <>
-        {isOwner && settings && isOwnerSettings(settings) && (
+        {isOwner && !status?.external && settings && isOwnerSettings(settings) && (
           <SettingsSection title={t('For everyone on this server')} testId="assistant-server-section">
             <OwnerAssistantSummary saved={settings} connected={connected} onConfigure={configure} />
           </SettingsSection>

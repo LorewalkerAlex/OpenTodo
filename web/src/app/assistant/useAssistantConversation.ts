@@ -400,12 +400,14 @@ export function useAssistantConversation({ context, onApplied, userName = '' }: 
       // projectId only drives the panel's kept-away line; the server never gets it.
       const ctx = { ...context() }
       delete ctx.projectId
-      const req: TurnRequest = { messages: turnMessages(history, question, material ?? undefined, photos.length ? wireImages(photos) : undefined), timezone: zone,
-        thread_id: current.id, turn_id: uuid(), client: turnClient(), ...ctx,
-        ...(selection ? { selected: selection } : {}), ...(note ? { note } : {}),
-        // The working day goes with every turn: plan-week and find_free_time read it (assistant-time-blocks D2).
-        workday: await workday(), ...(chosen ? { skill: chosen.id } : {}),
-        ...(open ? { open_proposal: open.items.map((i) => i.change) } : {}) }
+      const correlation = { timezone: zone, thread_id: current.id, turn_id: uuid(), client: turnClient() }
+      const req: TurnRequest = status?.external
+        ? { messages: [{ role: 'user', text: question }], ...correlation }
+        : { messages: turnMessages(history, question, material ?? undefined, photos.length ? wireImages(photos) : undefined), ...correlation, ...ctx,
+          ...(selection ? { selected: selection } : {}), ...(note ? { note } : {}),
+          // The working day goes with every turn: plan-week and find_free_time read it (assistant-time-blocks D2).
+          workday: await workday(), ...(chosen ? { skill: chosen.id } : {}),
+          ...(open ? { open_proposal: open.items.map((i) => i.change) } : {}) }
       // Device mode runs the loop here and calls the provider directly; the server sees nothing (assistant-on-device D7).
       const setup = device.setup
       const run = status?.mode === 'device' && setup
@@ -530,6 +532,6 @@ export function useAssistantConversation({ context, onApplied, userName = '' }: 
     status, device, thread, threads, toggleThreads, clearAll, composer, streaming, error, statusAnnounce, live, abort, consent, review: rv,
     send, startNew, pickThread, stop: () => abort.current?.abort(), editLast, regenerate, choose, followUp,
     /** Whether the latest question can be asked again: its material (pasted text, photos) is not kept. */
-    canRedo: !!redoTarget(thread, composer.skills),
+    canRedo: !status?.external && !!redoTarget(thread, composer.skills),
   }
 }

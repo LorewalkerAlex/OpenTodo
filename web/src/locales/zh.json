@@ -8407,5 +8407,8 @@
   "Stays in the project of the task above": "保留在上方任务的项目中",
   "Give the selected task, or the ticked tasks, a date (type fri, 3/11 or pick a day; Enter)": "为选中的任务或勾选的任务设置日期（输入 fri、3/11 或选择一天；Enter）",
   "Move the selected task, or the ticked tasks, to a project (type to find, Enter)": "将选中的任务或勾选的任务移到项目（输入以查找，Enter）",
-  "{n, plural, one {# task from Siri has not been added yet and will be deleted.} other {# tasks from Siri have not been added yet and will be deleted.}}": "{n, plural, other {# 个来自 Siri 的任务尚未添加，将被删除。}}"
+  "{n, plural, one {# task from Siri has not been added yet and will be deleted.} other {# tasks from Siri have not been added yet and will be deleted.}}": "{n, plural, other {# 个来自 Siri 的任务尚未添加，将被删除。}}",
+  "Eureka may read and change your tasks, notes, projects, labels and reminders as you discuss them. Shared content stays visible to its members. Conversations stay on this device.": "Eureka 可以根据对话读取和修改你的任务、笔记、项目、标签和提醒。共享内容仍对共享成员可见。对话记录只保存在此设备。",
+  "The assistant backend is unavailable.": "助手后端不可用。",
+  "The assistant backend returned an invalid response.": "助手后端返回了无效响应。"
 }

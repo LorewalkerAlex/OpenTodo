@@ -122,12 +122,12 @@ export function AssistantPanelBody(p: PanelViewProps) {
           device={dev?.setup ? { setup: dev.setup, onChange: () => dev.edit(true) } : undefined} />
       ) : (
         <>
-          {(s.disclosure_notice || s.memory_notice) && <Suspense fallback={null}><DisclosureNotice status={s} connected={p.connected} onStatus={p.onStatus} /></Suspense>}
+          {!s.external && (s.disclosure_notice || s.memory_notice) && <Suspense fallback={null}><DisclosureNotice status={s} connected={p.connected} onStatus={p.onStatus} /></Suspense>}
           {p.messages.length === 0 && !p.streaming && !p.threads ? (
-            <AssistantWelcome name={p.name ?? ''} skills={p.skills ?? []} onStarter={(s) => p.onStarter?.(s)} composer={p.composer} layout={p.layout ?? 'sheet'} />
+            <AssistantWelcome name={p.name ?? ''} skills={s.external ? [] : p.skills ?? []} onStarter={(s) => p.onStarter?.(s)} composer={p.composer} layout={p.layout ?? 'sheet'} />
           ) : (
             <ol ref={p.followRef} className="space-y-5" aria-label={t('Conversation')}>
-              {p.messages.map((m, i) => <MessageItem key={i} m={m} actions={actionsFor(p, i)} />)}
+              {p.messages.map((m, i) => <MessageItem key={i} m={m} actions={actionsFor(p, i)} external={!!s.external} />)}
               {p.streaming && (
                 <AnswerItem busy>
                   {p.streaming.status.length > 0 && <p className="text-meta text-muted">{p.streaming.status[p.streaming.status.length - 1]}</p>}
@@ -136,7 +136,7 @@ export function AssistantPanelBody(p: PanelViewProps) {
               )}
             </ol>
           )}
-          {(p.review || p.result) && (
+          {!s.external && (p.review || p.result) && (
             <div className="sm:ps-9">
               <ChangeSetReview review={p.review} result={p.result} busy={p.reviewBusy} onToggle={p.onToggle} onEdit={p.onEdit} shapes onApply={p.onApply} onDiscard={p.onDiscard} onUndo={p.onUndo} regionRef={p.reviewRef} />
             </div>
@@ -179,7 +179,7 @@ function actionsFor(p: PanelViewProps, i: number): ItemActions {
   const enabled = p.connected && !p.streaming
   const msgs = p.messages
   const latest = (role: 'user' | 'assistant') => msgs.findLastIndex((m) => m.role === role) === i
-  const redo = !!p.canRedo
+  const redo = !!p.canRedo && !p.status?.external
   return {
     enabled,
     // Only the latest answer's choice is active, and only while nothing follows it.
@@ -191,7 +191,7 @@ function actionsFor(p: PanelViewProps, i: number): ItemActions {
   }
 }
 
-function MessageItem({ m, actions }: { m: AssistantMessage; actions: ItemActions }) {
+function MessageItem({ m, actions, external }: { m: AssistantMessage; actions: ItemActions; external: boolean }) {
   if (m.role === 'user') {
     return (
       <li className="ms-auto w-fit max-w-[85%] rounded-card bg-sunken px-3 py-2 text-body">
@@ -207,12 +207,12 @@ function MessageItem({ m, actions }: { m: AssistantMessage; actions: ItemActions
   return (
     <AnswerItem>
       <span className="sr-only">{t('Assistant:')}{' '}</span>
-      {m.status && m.status.length > 0 && <AnswerSteps lines={m.status} />}
+      {!external && m.status && m.status.length > 0 && <AnswerSteps lines={m.status} />}
       <AnswerContent text={m.text} blocks={m.blocks} sources={m.sources} choice={actions.choice} />
       {m.stop === 'max_tokens' && <p className="text-meta font-medium text-on-warning-soft">{t('Cut off: the answer reached its length limit.')}</p>}
       {m.error && <ErrorText size="inherit" role={undefined}>{m.error}</ErrorText>}
       {m.note && <p className="text-meta text-muted">{m.note}</p>}
-      {m.usage && <p className="text-meta text-faint">{usageLine(m.usage)}</p>}
+      {!external && m.usage && <p className="text-meta text-faint">{usageLine(m.usage)}</p>}
       {(m.text || m.blocks?.length) && <AnswerActions text={() => answerMarkdown(m)} onRegenerate={actions.regenerate} enabled={actions.enabled} />}
       {actions.followUp && <FollowupChips suggestions={answerFollowups(m)} enabled={actions.enabled} onFollowUp={actions.followUp} />}
     </AnswerItem>

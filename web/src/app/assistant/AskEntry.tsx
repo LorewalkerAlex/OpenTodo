@@ -5,7 +5,7 @@
 // sheet and the page's conversation stay in the lazy assistant chunk.
 import { Suspense } from 'react'
 import { lazy } from '../../lib/lazy'
-import { openAssistant, useAssistantStatus, type AssistantStatus } from '../../lib/assistantStatus'
+import { EUREKA_NAME, openAssistant, useAssistantStatus, type AssistantStatus } from '../../lib/assistantStatus'
 import type { AccountRole } from '../../lib/types'
 import { Button, PageBody, PageHeader, Tooltip } from '../../ui'
 import { keysOf } from '../../lib/shortcuts'
@@ -41,7 +41,7 @@ export function TodayAskAction({ role }: { role?: AccountRole }) {
     // The tooltip names the action and its key (design-system "Tooltip primitive"; no native title, ux-audit-three-widths F1).
     <Tooltip label={t('Ask the assistant')} shortcut={keysOf('global.assistant')}>
       <Button variant="ghost" size="sm" icon="message-circle" onClick={() => openAssistant()} aria-haspopup="dialog" data-today-ask>
-        {t('Ask')}
+        {status?.external ? EUREKA_NAME : t('Ask')}
       </Button>
     </Tooltip>
   )
@@ -56,16 +56,17 @@ const AssistantPage = lazy(() => import('./AssistantPage'))
 export function AskScreen({ role, name = '' }: { role?: AccountRole; name?: string }) {
   const status = useAssistantStatus()
   const mode = askMode(status, role)
+  const title = status?.external ? EUREKA_NAME : t('Assistant')
   if (mode === 'composer') {
     return (
-      <Suspense fallback={<PageBody width="list" data-ask-screen><PageHeader title={t('Assistant')} help="ask" /></PageBody>}>
+      <Suspense fallback={<PageBody width="list" data-ask-screen><PageHeader title={title} help="ask" /></PageBody>}>
         <AssistantPage name={name} />
       </Suspense>
     )
   }
   return (
     <PageBody width="list" data-ask-screen>
-      <PageHeader title={t('Assistant')} help="ask" />
+      <PageHeader title={title} help="ask" />
       {mode === 'encrypted' && <Notice tone="info"><span data-ask-unavailable>{t(ENCRYPTED)}</span> <EncryptionOffHint /></Notice>}
       {(mode === 'owner-hint' || mode === 'none') && (
         <Notice tone="info">

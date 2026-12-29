@@ -106,3 +106,19 @@ export const MemoryNotice: StoryObj = {
     </div>
   ),
 }
+
+const externalStatus: AssistantStatus = { ...status, external: true, provider: 'compatible', provider_label: 'Eureka', model: '' }
+
+/** The external Eureka conversation: only messages, the existing composer and Copy. */
+export const EurekaConversation: StoryObj = {
+  render: () => (
+    <Page>
+      <AssistantPanelBody {...base} status={externalStatus} layout="page" canRedo
+        messages={[
+          { role: 'user', text: 'Help me plan a quiet weekend at home.', at: 1 },
+          { role: 'assistant', text: 'We could keep Saturday morning free, then prepare lunch together and take a walk before dinner.', status: ['Eureka is thinking…'], usage: { input: 20, output: 18 }, at: 2 },
+        ]} />
+      <div className="mt-6"><Composer draft="" onDraft={noop} onSend={noop} onStop={noop} streaming={false} connected disabled={false} /></div>
+    </Page>
+  ),
+}
