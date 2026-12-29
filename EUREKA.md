@@ -25,13 +25,14 @@ Android / Web 原助手 UI（/ask）
 
 ### 当前行为
 
-- 复用 OpenTodo 原助手 UI、登录、consent、设备本地 Thread 和 Android WebView，没有新增聊天前端、Android 补丁或服务端 Chatlog。
+- 复用 OpenTodo 原助手 UI、登录、consent、设备本地 Thread 和 Android WebView，没有新增聊天前端、Android 补丁或服务端 Chatlog。Jessie 首次打开 `/ask` 的模型披露由本人确认。
 - 每次普通发送生成独立 `turn_id`，与既有 `thread_id` 一起交给 Source；重复 `(binding_id, turn_id)` 不创建第二个 Run。
 - 每个 Thread 对应独立 Binding 和 DSH Native Session。续轮只向模型提交最新用户文字，不重复回放前端附带历史。
 - OpenTodo IndexedDB 是用户可见 Chatlog，沿用原生单设备、50 Thread、30 天保留策略，不同步、不进入备份；DSH Native Session 是模型上下文事实源。Source Fact 只用于去重、Trigger 和审计。
-- Deep Eureka `eureka-opentodo` Preset 只有 `opentodo_reply`，不接 MCP、任务读写、Skill、Mnemon、Schedule、订阅或网页工具。
-- Source 校验独立连接器凭据和配置的 Owner 用户白名单，仅在 Docker 私网网关监听；UFW 只允许 OpenTodo 子网，没有公网入口。
-- 编辑/重新生成对 Native Session 的重写、跨设备 Chatlog、图片、语音、changeset 和 UI/文案优化均不在本阶段。
+- Owner 与 Jessie 共用 Deep Eureka `eureka-opentodo` Preset，每个用户和 Thread 的 Binding、Session、Run 与 Action 独立。Preset 按 `binding.account` 只开放 `opentodo_owner` 或 `opentodo_jessie` 对应 MCP 工具，另一用户始终拒绝。
+- 两份 `agent` token 保存在 DSH 原生 `.credentials.yaml` 的 `OPENTODO_OWNER_API_KEY`、`OPENTODO_JESSIE_API_KEY` 引用中；MCP 与双方写入已开启。任务、笔记、项目、标签和提醒可读写，用户、设置、分享、成员与永久删除不开放。
+- Source 校验独立连接器凭据及 Owner/Jessie 用户白名单，仅在 Docker 私网网关监听；UFW 只允许 OpenTodo 子网，没有公网入口。
+- 共同项目及成员关系由用户在 OpenTodo 原生流程决定。编辑/重新生成对 Native Session 的重写、跨设备 Chatlog、图片、语音、changeset 和 UI/文案优化均不在本阶段。
 
 ## 代码位置
 
@@ -47,18 +48,19 @@ Android / Web 原助手 UI（/ask）
 
 ### Deep Eureka
 
-- `plugin/opentodo-source.js`：私有 HTTP 入口、用户白名单、turn 去重、Thread/Binding、SSE 和 Action。
-- `plugin/opentodo-preset.js`、`plugin/prompts/opentodo.md`：最小文字对话能力，仅 `opentodo_reply`。
-- `plugin/source.js`、`plugin/source-store.js`：复用 Trigger、Native Session、Run Coordinator 和 Action 审计。
-- `plugin/test/opentodo.test.js`：短防抖、去重、Thread 隔离、SSE 和 Preset 范围测试。
+- `plugin/opentodo-source.js`：私有 HTTP 入口、Owner/Jessie 用户白名单、turn 去重、Thread/Binding、SSE 和 Action。
+- `plugin/opentodo-preset.js`、`plugin/prompts/opentodo.md`：共用 Prompt、回复工具及按 Binding 选择 MCP 工具。
+- `plugin/skills/opentodo/SKILL.md`：私人/共同空间、查询、写入、确认与结果回报规则。
+- `plugin/source.js`、`plugin/source-context.js`：复用 Trigger、Native Session、Run Coordinator 和动态工具授权。
+- `plugin/test/opentodo.test.js`：短防抖、去重、双用户/Thread 隔离、SSE、MCP 工具选择与 Preset 范围测试。
 
 ## 已验证范围
 
-- Deep Eureka OpenTodo 定向测试及受影响的 QQ、微信、Trigger 回归通过，插件语法检查通过。
+- Deep Eureka OpenTodo 4 项定向测试及受影响的微信、Trigger 共 22 项回归通过，插件语法检查通过。
 - OpenTodo 前端定向测试、TypeScript 类型检查、生产构建、Go 配置与 Assistant HTTP 测试通过。
 - 真实 Source HTTP 回合返回 `status + text + done`。
 - 通过正式 OpenTodo API 连续两轮使用同一 Native Session，第二轮正确读取第一轮上下文；重复 `turn_id` 返回 409，未产生第三个 Run。
-- 业务库核对同一 Binding 的 Native Session 不变，两个 Run 各有一条成功 Action。
+- 双用户 MCP 各返回 60 个工具。真实模型回合分别在 Jessie 私人空间创建笔记、Owner 私人空间创建任务，API 回读确认，另一用户读取被拒绝，专用验收数据已清理。
 - 单主镜像容器 healthy，Source 和 OpenTodo 健康检查通过，QQ 等其他 Source 保持运行。
 
 临时 Chromium 的 CDP 验证环境异常，本轮不把浏览器内 IndexedDB 回读列为已验收；本地 Thread 的原生能力由现有类型、存储测试和生产构建覆盖。实体 Android 的新版本会话仍按当次用户确认记录。
