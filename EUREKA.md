@@ -18,10 +18,9 @@ Android / Web 原助手 UI（/ask）
 
 ### 当前发布
 
-- 标签：`v1.29.0-eureka.3`
-- 工作流：<https://github.com/LorewalkerAlex/OpenTodo/actions/runs/52437423218>（测试与单主镜像发布均通过）
-- 主镜像：`ghcr.io/lorewalkeralex/opentodo:v1.29.0-eureka.3`
-- 生产 digest：`sha256:88c2845467e8dd77be7b0404a34d39e1ca6719c7224f75e160b17d9f99698884`
+- 标签：`v1.29.0-eureka.4`
+- CI：<https://github.com/LorewalkerAlex/OpenTodo/actions/runs/52515601871>（后台验证已通过，不作为本地部署前置条件）
+- 部署镜像：`local/opentodo:dev`，直接由本地当前源码构建
 
 ### 当前行为
 
@@ -45,7 +44,7 @@ Android / Web 原助手 UI（/ask）
 - `internal/config/assistant_backend.go`：后端 URL 和连接器凭据文件配置。
 - `internal/httpapi/assistant.go`：保留原认证/consent，并在外部模式跳过 OpenTodo 自己的 Provider/Agent Loop；外发前执行 turn 校验。
 - `internal/httpapi/assistant_backend.go`：构造内部请求、连接器鉴权和 SSE 转发，允许完整模型回合。
-- `.github/workflows/eureka.yml`：个人下游的定向测试和单主镜像发布。
+- `.github/workflows/eureka.yml`：个人下游的后台定向测试，不发布镜像。
 - `openspec/changes/eureka-assistant-backend/`：本阶段行为契约与验收任务。
 
 ### Deep Eureka
@@ -88,23 +87,14 @@ sudo env HTTP_PROXY=http://192.168.1.120:5780 HTTPS_PROXY=http://192.168.1.120:5
 sudo docker compose -f compose.yaml -f compose.dev.yaml up -d --remove-orphans
 ```
 
-恢复正式 digest 镜像：
-
-```sh
-sudo docker compose -f compose.yaml up -d
-```
-
-生产永远使用经过测试的下游标签或 digest，不使用 `latest`。
-
 ## 发布
 
-1. 在 `eureka` 提交并推送运行代码，确认 `Eureka downstream` 测试通过。
-2. 新建 `vX.Y.Z-eureka.N` 标签；`X.Y.Z` 是上游基线，下游修订号在上游升级后从 1 重新开始。
-3. 推送标签，由同一个工作流运行测试并构建一个 amd64 主镜像。
-4. 拉取镜像、记录 digest，更新生产 Compose 后执行 `pull` 和 `up -d`。
-5. 验证健康、账号状态和真实连续对话，保留上一版 digest 供回退。
+本地当前源码就是部署源，不以远端 CI 或 registry 作为本地部署前置条件。
 
-不移动已有标签，不自动更新生产，不用旧数据库快照覆盖升级后的新数据。
+1. 在 `eureka` 完成必要验证并提交，按需新建 `vX.Y.Z-eureka.N` 标签；`X.Y.Z` 是上游基线，下游修订号在上游升级后从 1 重新开始。
+2. 使用上面的本地构建命令生成并启动 `local/opentodo:dev`，检查容器健康、账号状态和真实连续对话。
+3. 推送代码和标签用于保存；`Eureka downstream` 只在后台运行定向测试，不发布镜像，也不要求本地部署等待结果。
+4. 不移动已有标签，不用旧数据库快照覆盖升级后的新数据；需要回退时重新构建并启动已知良好的本地提交。
 
 ## 上游同步
 
