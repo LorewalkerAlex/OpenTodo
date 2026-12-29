@@ -1752,6 +1752,14 @@
       "409",
       "listed"
     ],
+    "assistant_backend_invalid_response": [
+      "502",
+      "listed"
+    ],
+    "assistant_backend_unavailable": [
+      "502",
+      "listed"
+    ],
     "assistant_busy": [
       "503",
       "listed"

@@ -767,6 +767,7 @@ type turnRequest struct {
 	Messages []assistant.Message `json:"messages"`
 	Timezone string              `json:"timezone"`
 	ThreadID string              `json:"thread_id,omitempty"`
+	TurnID   string              `json:"turn_id,omitempty"`
 	Client   json.RawMessage     `json:"client,omitempty"`
 	View     string              `json:"view"`
 	Selected []string            `json:"selected"`
@@ -790,12 +791,24 @@ func (s *Server) handleAssistantTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.cfg.AssistantBackendURL != "" {
+		in, _, _, ok := s.readTurn(w, r)
+		if !ok {
+			return
+		}
+		if !validAssistantBackendID(in.ThreadID) || !validAssistantBackendID(in.TurnID) {
+			writeError(w, http.StatusBadRequest, "invalid_input", "external assistant turns require thread_id and turn_id of at most 100 characters without whitespace")
+			return
+		}
+		if turnHasImages(in) {
+			writeError(w, http.StatusUnprocessableEntity, "images_unsupported", "the external assistant currently accepts plain text only")
+			return
+		}
 		_, _, release, ok := s.assistantSlot(w, ctx, u.ID, set, route)
 		if !ok {
 			return
 		}
 		defer release()
-		s.handleAssistantBackendTurn(w, r, u)
+		s.handleAssistantBackendTurn(w, r, u, in)
 		return
 	}
 	in, skill, zone, ok := s.readTurn(w, r)

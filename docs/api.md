@@ -3104,6 +3104,8 @@ Every error answers `{"error":{"code","message"}}`; some validation errors add `
 | `assistant_disabled` | 409 | accepting the disclosure while the assistant is off |
 | `assistant_quota` | 429 | an assistant turn at your monthly token allowance; `resets_at` names the reset date |
 | `assistant_busy` | 503 | 8 assistant turns already running on the server (on a host: across all its tenants); retry after `Retry-After` |
+| `assistant_backend_unavailable` | 502 | the configured external assistant backend could not be reached |
+| `assistant_backend_invalid_response` | 502 | the configured external assistant backend returned a successful non-SSE response |
 | `private_target` | 400 | the compatible endpoint's base URL resolves only to private addresses and private endpoints are not allowed |
 
 CalDAV (`/dav/`) answers with WebDAV status codes and precondition elements instead of this envelope; MCP tool errors are JSON-RPC errors (see [mcp.md](mcp.md#protocol-details)).

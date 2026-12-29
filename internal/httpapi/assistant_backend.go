@@ -23,14 +23,14 @@ type assistantBackendUser struct {
 	Role string `json:"role"`
 }
 
-func (s *Server) handleAssistantBackendTurn(w http.ResponseWriter, r *http.Request, u *auth.User) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, turnMaxImageBody))
+func validAssistantBackendID(value string) bool {
+	return len(value) > 0 && len(value) <= 100 && !strings.ContainsAny(value, " \t\r\n")
+}
+
+func (s *Server) handleAssistantBackendTurn(w http.ResponseWriter, r *http.Request, u *auth.User, in turnRequest) {
+	raw, err := json.Marshal(in)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_input", "could not read the request body")
-		return
-	}
-	if !json.Valid(raw) {
-		writeError(w, http.StatusBadRequest, "invalid_input", "invalid JSON body")
+		s.internal(w, err)
 		return
 	}
 	body, err := json.Marshal(assistantBackendRequest{
@@ -55,7 +55,7 @@ func (s *Server) handleAssistantBackendTurn(w http.ResponseWriter, r *http.Reque
 	req.Header.Set("Authorization", "Bearer "+s.cfg.AssistantBackendToken)
 	client := s.assistantBackendClient
 	if client == nil {
-		client = &http.Client{Timeout: 35 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+		client = &http.Client{Timeout: turnTimeout + 30*time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		}}
 	}

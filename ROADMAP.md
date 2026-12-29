@@ -63,6 +63,7 @@ Open changes, most of them part built.
 | [`agent-accounts`](openspec/changes/agent-accounts/) | Human-owned, non-interactive agent accounts that authenticate with `agent`-scoped tokens, join shared projects as assignable members, and stay within a task-and-comment capability ceiling |  |
 | [`ai-settings-clarity`](openspec/changes/ai-settings-clarity/) | Settings → AI starts from what you want to do: an overview of the assistant, AI apps and agent accounts, "What AI may do" wherever access is given, a guided New agent, and plain names |  |
 | [`a2a-dispatch`](openspec/changes/a2a-dispatch/) | Outbound A2A v1.0 delegation of tasks assigned to an agent account, with status polling, results written back as comments, human follow-up replies, and cancellation |  |
+| [`eureka-assistant-backend`](openspec/changes/eureka-assistant-backend/) | Personal downstream: plain-text OpenTodo assistant turns delivered to Deep Eureka through one DIY image, with correlated turns and device-local chat history |  |
 
 ### Next
 

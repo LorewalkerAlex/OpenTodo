@@ -1,68 +1,60 @@
 # Eureka 个人下游：进度与维护
 
-本仓库是 `OpenTodoApp/OpenTodo` 的个人下游 fork，用于逐步把 OpenTodo 的 Web/Android 助手界面接入 Eureka。它仍是一个私人服务，不作为独立发行版维护。
+本仓库是 `OpenTodoApp/OpenTodo` 的个人下游 fork，用于把 OpenTodo 的原助手界面接入 Deep Eureka。它仍是一个私人服务，不作为独立发行版维护。
 
-## 当前进度（2026-12-28）
+## 当前进度（2026-12-29）
 
-当前已经完成 **OpenTodo 侧的 Echo 闭环和个人工程化链路**，尚未接入 Eureka 模型运行时。
+当前已经完成 **OpenTodo 普通文字消息与 Deep Eureka 的真实闭环**，临时 Echo 已退出。最终部署只构建和运行一个 DIY OpenTodo 主镜像，不包含 connector 或第二个 OpenTodo 镜像。
 
 ```text
 Android / Web 原助手 UI（/ask）
-  → OpenTodo 登录、账号状态、consent
-  → 外部助手后端分支
-  → Compose 内网 Echo 服务
-  → SSE text + done
-  → 原助手 UI 与设备本地历史
+  → OpenTodo 登录、账号状态、consent、turn 校验
+  → Deep Eureka OpenTodo Source（Docker 私网）
+  → 500ms 短防抖 → Trigger → Binding → DSH Native Session / Run
+  → opentodo_reply Action
+  → SSE status + text + done / error
+  → 原助手 UI 与设备本地 Thread
 ```
 
-现阶段能够验证：用户从正式 OpenTodo 发送消息后，请求经过补丁到达独立服务，服务把脱敏后的用户、Thread、消息、客户端和页面上下文作为诊断回复返回。Echo 不调用模型、不读写任务、不挂载业务数据库，也不访问 Eureka、DSH、MCP 或 Mnemon。
+### 当前行为
 
-### 已完成
-
-- 复用 OpenTodo 原助手 UI、登录、consent、设备本地 Thread 和 Android WebView，没有新增聊天前端或 Android 补丁。
-- 前端请求增加稳定 `thread_id` 与客户端诊断 `client`。
-- OpenTodo 在原有 `assistantAccess` 后支持外部后端，转发服务端认证用户和原始 turn，不转发用户 Cookie/Token。
-- 临时 Echo 服务提供连接器鉴权、请求脱敏和 SSE 回复，无公网或宿主机端口。
-- 建立个人 fork、`eureka` 稳定分支、完整本地 Git 开发目录和 `compose.dev.yaml`。
-- 一个精简 GitHub Actions 工作流负责定向测试和标签镜像发布；只构建正式服务器需要的 linux/amd64。
-- 生产 Compose 已切换到固定 GHCR digest，不再依赖服务器本地源码构建。
-- 镜像切换保留同一数据目录、Owner 和既有 Session；没有执行密码或账号重置。
-
-### 首个发布
-
-- 上游基线：`v1.29.0`
-- 下游标签：`v1.29.0-eureka.1`
-- 发布运行：<https://github.com/LorewalkerAlex/OpenTodo/actions/runs/52296945502>
-- 主镜像：`ghcr.io/lorewalkeralex/opentodo:v1.29.0-eureka.1`
-- 主镜像 digest：`sha256:6c2070d704abaa6e4d3b1b020b27518c8d270aca983f751dedc10dc8ab04a13d`
-- Echo 镜像：`ghcr.io/lorewalkeralex/opentodo-echo:v1.29.0-eureka.1`
-- Echo digest：`sha256:190b18172005580f6051069d0cf12b9ae6a9c1746342b607fb9ef1d603b8a1d7`
-
-分支测试和标签测试/镜像发布均已通过。本文档提交不改变运行镜像；运行镜像由下游标签发布构建。
+- 复用 OpenTodo 原助手 UI、登录、consent、设备本地 Thread 和 Android WebView，没有新增聊天前端、Android 补丁或服务端 Chatlog。
+- 每次普通发送生成独立 `turn_id`，与既有 `thread_id` 一起交给 Source；重复 `(binding_id, turn_id)` 不创建第二个 Run。
+- 每个 Thread 对应独立 Binding 和 DSH Native Session。续轮只向模型提交最新用户文字，不重复回放前端附带历史。
+- OpenTodo IndexedDB 是用户可见 Chatlog，沿用原生单设备、50 Thread、30 天保留策略，不同步、不进入备份；DSH Native Session 是模型上下文事实源。Source Fact 只用于去重、Trigger 和审计。
+- Deep Eureka `eureka-opentodo` Preset 只有 `opentodo_reply`，不接 MCP、任务读写、Skill、Mnemon、Schedule、订阅或网页工具。
+- Source 校验独立连接器凭据和配置的 Owner 用户白名单，仅在 Docker 私网网关监听；UFW 只允许 OpenTodo 子网，没有公网入口。
+- 编辑/重新生成对 Native Session 的重写、跨设备 Chatlog、图片、语音、changeset 和 UI/文案优化均不在本阶段。
 
 ## 代码位置
 
-- `web/src/lib/assistant.ts`：`thread_id`、`client` 类型和客户端信息采集。
-- `web/src/app/assistant/useAssistantConversation.ts`：把当前 Thread 和客户端信息放入 turn。
+### OpenTodo 下游
+
+- `web/src/lib/assistant.ts`：`thread_id`、`turn_id`、客户端信息和 SSE client。
+- `web/src/app/assistant/useAssistantConversation.ts`：每次普通发送生成 `turn_id`，继续保存设备本地 Thread。
 - `internal/config/assistant_backend.go`：后端 URL 和连接器凭据文件配置。
-- `internal/httpapi/assistant.go`：保留原认证/consent，并在外部模式跳过 OpenTodo 自己的 Provider/Agent Loop。
-- `internal/httpapi/assistant_backend.go`：构造内部请求、连接器鉴权和 SSE 转发。
-- `cmd/opentodo-echo/`：临时 Echo 服务及其测试。
-- `.github/workflows/eureka.yml`：个人下游的定向测试和标签镜像发布。
-- `Dockerfile.echo`：临时 Echo 镜像。
+- `internal/httpapi/assistant.go`：保留原认证/consent，并在外部模式跳过 OpenTodo 自己的 Provider/Agent Loop；外发前执行 turn 校验。
+- `internal/httpapi/assistant_backend.go`：构造内部请求、连接器鉴权和 SSE 转发，允许完整模型回合。
+- `.github/workflows/eureka.yml`：个人下游的定向测试和单主镜像发布。
+- `openspec/changes/eureka-assistant-backend/`：本阶段行为契约与验收任务。
+
+### Deep Eureka
+
+- `plugin/opentodo-source.js`：私有 HTTP 入口、用户白名单、turn 去重、Thread/Binding、SSE 和 Action。
+- `plugin/opentodo-preset.js`、`plugin/prompts/opentodo.md`：最小文字对话能力，仅 `opentodo_reply`。
+- `plugin/source.js`、`plugin/source-store.js`：复用 Trigger、Native Session、Run Coordinator 和 Action 审计。
+- `plugin/test/opentodo.test.js`：短防抖、去重、Thread 隔离、SSE 和 Preset 范围测试。
 
 ## 已验证范围
 
-- Go 配置、Echo 和 Assistant 相关 HTTP 测试通过。
-- 前端 20 项定向测试、TypeScript 类型检查、文档检查和生产构建通过。
-- 使用隔离临时账号跑通注册、consent、中文/换行/图片/页面上下文、SSE、匿名 401 和脱敏。
-- Chromium 实际打开助手页面，桌面 Web 连续两轮保持 Thread，第二轮包含三条历史。
-- 390px 移动 WebView 模拟正确上报 Android Shell 版本和 capabilities。
-- 正式实例产生成功 Echo turn。
-- 生产 GHCR 切换前后 `/srv/persistent/data/opentodo` 挂载与 inode 不变；`setupRequired=false`，只读核对仍有 1 个 Owner 和 4 条 Session 记录。
-- 当前两个生产容器 healthy，回环与内部 Caddy 健康检查通过。
+- Deep Eureka OpenTodo 定向测试及受影响的 QQ、微信、Trigger 回归通过，插件语法检查通过。
+- OpenTodo 前端定向测试、TypeScript 类型检查、生产构建、Go 配置与 Assistant HTTP 测试通过。
+- 真实 Source HTTP 回合返回 `status + text + done`。
+- 通过正式 OpenTodo API 连续两轮使用同一 Native Session，第二轮正确读取第一轮上下文；重复 `turn_id` 返回 409，未产生第三个 Run。
+- 业务库核对同一 Binding 的 Native Session 不变，两个 Run 各有一条成功 Action。
+- 单主镜像容器 healthy，Source 和 OpenTodo 健康检查通过，QQ 等其他 Source 保持运行。
 
-移动 WebView 模拟不等于每次发布都做实体 Android 验收；真实设备结果仍按当次用户确认记录。
+临时 Chromium 的 CDP 验证环境异常，本轮不把浏览器内 IndexedDB 回读列为已验收；本地 Thread 的原生能力由现有类型、存储测试和生产构建覆盖。实体 Android 的新版本会话仍按当次用户确认记录。
 
 ## 本地开发
 
@@ -76,13 +68,13 @@ Android / Web 原助手 UI（/ask）
 - 上游 merge 前若 `git rev-parse --is-shallow-repository` 为 `true`，先通过可用网络执行 `git fetch --unshallow origin`；普通提交和推送不要求重复补全。
 - 凭据、数据库、Session、附件和本地构建产物不进入 Git。
 
-本地构建使用部署目录的开发覆盖：
+本地构建使用部署目录的开发覆盖，只生成 `local/opentodo:dev` 一个镜像：
 
 ```sh
 cd /srv/apps/opentodo
 sudo env HTTP_PROXY=http://192.168.1.120:5780 HTTPS_PROXY=http://192.168.1.120:5780 \
   docker compose -f compose.yaml -f compose.dev.yaml build
-sudo docker compose -f compose.yaml -f compose.dev.yaml up -d
+sudo docker compose -f compose.yaml -f compose.dev.yaml up -d --remove-orphans
 ```
 
 恢复正式 digest 镜像：
@@ -91,15 +83,15 @@ sudo docker compose -f compose.yaml -f compose.dev.yaml up -d
 sudo docker compose -f compose.yaml up -d
 ```
 
-开发镜像只使用 `local:dev` 等本地标签。生产永远使用经过测试的下游标签或 digest，不使用 `latest`。
+生产永远使用经过测试的下游标签或 digest，不使用 `latest`。
 
 ## 发布
 
 1. 在 `eureka` 提交并推送运行代码，确认 `Eureka downstream` 测试通过。
 2. 新建 `vX.Y.Z-eureka.N` 标签；`X.Y.Z` 是上游基线，下游修订号在上游升级后从 1 重新开始。
-3. 推送标签，由同一个工作流运行测试并构建两个 amd64 镜像。
+3. 推送标签，由同一个工作流运行测试并构建一个 amd64 主镜像。
 4. 拉取镜像、记录 digest，更新生产 Compose 后执行 `pull` 和 `up -d`。
-5. 验证健康、账号状态和真实助手闭环，保留上一版 digest 供回退。
+5. 验证健康、账号状态和真实连续对话，保留上一版 digest 供回退。
 
 不移动已有标签，不自动更新生产，不用旧数据库快照覆盖升级后的新数据。
 
@@ -121,5 +113,5 @@ git switch -c sync/upstream-vX.Y.Z
 - 正式部署说明：`/srv/apps/opentodo/docs/README.md`
 - 权威运行事实：`/srv/apps/opentodo/docs/service.yaml`
 - 生产数据：`/srv/persistent/data/opentodo`
-- 凭据：`/srv/persistent/secrets/opentodo/`，不得提交、输出或写入助手回复
-- Eureka 正式架构仍由 `deep-eureka/docs/architecture.md` 维护；实际接 Eureka 时同步更新该文档。
+- 连接器凭据：`/srv/persistent/secrets/opentodo/eureka_token`，不得提交、输出或写入助手回复
+- Deep Eureka 正式架构：`deep-eureka/docs/architecture.md`

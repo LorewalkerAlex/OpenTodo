@@ -18,6 +18,7 @@ import { editReviewItem, type ItemEdits } from '../../lib/assistantShape'
 import { amendReview } from '../../lib/assistantAmend'
 import type { ProposedChange, TurnEvent } from '../../lib/assistantTypes'
 import { t } from '../../lib/i18n'
+import { uuid } from '../../lib/ids'
 import type { ReviewResult } from './ChangeSetReview'
 import { useSentenceAnnouncer } from './useSentenceAnnouncer'
 import { useDeviceAssistant, withDevice } from './useDeviceAssistant'
@@ -400,7 +401,7 @@ export function useAssistantConversation({ context, onApplied, userName = '' }: 
       const ctx = { ...context() }
       delete ctx.projectId
       const req: TurnRequest = { messages: turnMessages(history, question, material ?? undefined, photos.length ? wireImages(photos) : undefined), timezone: zone,
-        thread_id: current.id, client: turnClient(), ...ctx,
+        thread_id: current.id, turn_id: uuid(), client: turnClient(), ...ctx,
         ...(selection ? { selected: selection } : {}), ...(note ? { note } : {}),
         // The working day goes with every turn: plan-week and find_free_time read it (assistant-time-blocks D2).
         workday: await workday(), ...(chosen ? { skill: chosen.id } : {}),

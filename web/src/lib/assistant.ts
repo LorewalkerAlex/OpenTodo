@@ -69,6 +69,7 @@ export interface TurnRequest {
   messages: { role: 'user' | 'assistant'; text: string; untrusted?: boolean; images?: TurnImage[] }[]
   timezone: string
   thread_id?: string
+  turn_id?: string
   client?: TurnClient
   view?: string
   selected?: string[]

@@ -96,6 +96,8 @@
                   "already_member",
                   "already_undone",
                   "already_uploaded",
+                  "assistant_backend_invalid_response",
+                  "assistant_backend_unavailable",
                   "assistant_busy",
                   "assistant_disabled",
                   "assistant_edits_off",

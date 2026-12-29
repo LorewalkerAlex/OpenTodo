@@ -41,6 +41,7 @@ func TestAssistantBackendTurn(t *testing.T) {
 	e.consentAssistant("compatible")
 	status, failure, events := e.turn(map[string]any{
 		"thread_id": "thread-123",
+		"turn_id":   "turn-123",
 		"client":    map[string]any{"platform": "android", "shell": map[string]any{"app": "1.29.0"}},
 		"messages":  []map[string]any{{"role": "user", "text": "hello echo"}},
 		"timezone":  "Asia/Shanghai",
@@ -57,7 +58,7 @@ func TestAssistantBackendTurn(t *testing.T) {
 		t.Fatalf("backend user = %v", user)
 	}
 	turn := received["turn"].(map[string]any)
-	if turn["thread_id"] != "thread-123" || turn["view"] != "today" {
+	if turn["thread_id"] != "thread-123" || turn["turn_id"] != "turn-123" || turn["view"] != "today" {
 		t.Fatalf("backend turn = %v", turn)
 	}
 	transport := received["transport"].(map[string]any)
@@ -91,5 +92,27 @@ func TestAssistantBackendStillRequiresLogin(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized || hits.Load() != 0 {
 		t.Fatalf("anonymous turn = %d, backend hits %d", resp.StatusCode, hits.Load())
+	}
+}
+
+func TestAssistantBackendRequiresTurnCorrelation(t *testing.T) {
+	var hits atomic.Int32
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { hits.Add(1) }))
+	defer backend.Close()
+	e := newEnvWith(t, true, func(s *Server) {
+		s.cfg.AssistantBackendURL = backend.URL
+		s.cfg.AssistantBackendToken = "test-connector-token"
+		s.assistantBackendClient = backend.Client()
+	})
+	resp, out := e.do("POST", "/api/v1/auth/register", map[string]string{"email": "owner@example.com", "name": "Owner", "password": "correct horse battery"})
+	e.mustStatus(resp, http.StatusCreated, out)
+	e.consentAssistant("compatible")
+	status, failure, _ := e.turn(map[string]any{
+		"thread_id": "thread-123",
+		"messages":  []map[string]any{{"role": "user", "text": "hello"}},
+		"timezone":  "Asia/Shanghai",
+	})
+	if status != http.StatusBadRequest || failure == nil || hits.Load() != 0 {
+		t.Fatalf("uncorrelated turn = status %d, failure %v, backend hits %d", status, failure, hits.Load())
 	}
 }
